@@ -1,1 +1,55 @@
 
+void setup(){
+
+  roll_0 = 0
+  pitch_0 = 0
+  PID_roll_Ks = ...
+  PID_pitch_Ks = ...
+  IMU_setup{}
+  IMU_calibration{
+    noise = get_mean_noise{}
+    set_offset{noise}
+  }
+
+}
+
+void PID{errors, gains}{...}
+
+
+void loop{}{
+
+  throttle = comm{} // throttle from controller
+
+  elapsed_time{}
+
+  raw_data = get_raw_IMU_data{} // get acceleration and rotation raw data
+  data = process_IMU_data{raw_data} // filter raw data
+
+  PID_roll{data, roll_0, PID_roll_Ks}{
+    
+    err, errI, errD = compute_errors{data, roll_0} // compute current error, total error and error change
+    cmd = PID{err, errI, errD, PID_roll_Ks} // apply PID
+
+    saturation{cmd} // saturate PID output to avoid overloading 
+    
+    PWM_left = throttle + cmd
+    PWM_right = throttle - cmd
+
+    write_PWM{PWM_left, PWM_right} // send command to motors
+  }
+
+  PID_pitch{data, pitch_0, PID_pitch_Ks}{
+    
+    err, errI, errD = compute_errors{data, pitch_0}
+    cmd = PID{err, errI, errD, PID_pitch_Ks}
+
+    saturation{cmd}
+    
+    PWM_central = throttle + cmd
+
+    write_PWM{PWM_central}
+  }
+  
+
+}
+
